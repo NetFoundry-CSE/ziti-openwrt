@@ -369,7 +369,7 @@ scenario you hit when you power the box on in the field.
 
 ## 4b. Packaged safeguards (what the init + LuCI app now automate)
 
-Sections 4.2b-4.7 are the manual understanding. The `ziti-edge-tunnel` package (1.18.1, PKG_RELEASE 4) and
+Sections 4.2b-4.7 are the manual understanding. The `ziti-edge-tunnel` package (1.18.1-r4 and later) and
 `luci-app-ziti` now automate the load-bearing parts. The hard rule behind all of it: the wifi/internet -- and
 especially DNS -- must NEVER stop. Every failure path falls OPEN to plain direct internet; fail-closed is only ever
 the result of a SUCCESSFUL verification. The logic lives in `/usr/libexec/ziti-boot-guard`.

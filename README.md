@@ -12,7 +12,7 @@
 |---|---|
 | `ziti-router` | Any aarch64-musl or x86_64-musl OpenWRT 23.05+ (static binary, no deps) |
 | `luci-app-ziti` | Any OpenWRT 23.05+ with luci-base (architecture-independent) |
-| `ziti-edge-tunnel` + `llhttp9` | `aarch64_cortex-a53`, `aarch64_cortex-a53_neon-vfpv4` (GL.iNet QSDK), `x86_64` |
+| `ziti-edge-tunnel` + `llhttp9` | `aarch64_cortex-a53`, `aarch64_cortex-a53_neon-vfpv4` (GL.iNet QSDK), `arm_cortex-a15_neon-vfpv4` (IPQ806x, e.g. Netgear R7800), `x86_64` |
 
 See [`docs/compatibility.md`](docs/compatibility.md) for the full matrix and how to add new targets.
 
@@ -26,7 +26,7 @@ End users: see [`docs/installing.md`](docs/installing.md). GL.iNet QSDK users: [
 bash tools/build-sdk.sh -p ziti-edge-tunnel
 ```
 
-Builds via the OpenWRT 23.05.5 SDK in Docker. Output is a per-target `.ipk` under `build/<target>/`.
+Builds via the OpenWRT 24.10.5 SDK in Docker (`-v` selects another release). Output is a per-target `.ipk` under `build/<target>/`.
 For ziti-router, run `bash tools/build-ziti-router.sh` first to produce the static Go binary.
 
 ## Publish a signed feed

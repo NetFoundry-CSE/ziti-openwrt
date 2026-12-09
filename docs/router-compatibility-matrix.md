@@ -50,8 +50,9 @@ reports (usually the last line).
 
 | Arch tag | Example routers (GL.iNet / generic) | OpenWRT line | ZET | ziti-router | luci-app-ziti | Flash / RAM guidance | Notes |
 |---|---|---|---|---|---|---|---|
-| `aarch64_cortex-a53` | Generic mvebu Cortex-A53 SBCs and routers: NanoPi R2S, FriendlyELEC NEO3, ESPRESSObin, MACCHIATObin, GL-MV1000 | 23.05.x | Yes | Yes | Yes (`all`) | ZET fine on 16 MB flash / 128 MB RAM. ziti-router wants 128 MB+ flash (large static Go binary). | Native build. The canonical vanilla-OpenWRT aarch64 tag. |
+| `aarch64_cortex-a53` | Generic mvebu Cortex-A53 SBCs and routers: NanoPi R2S, FriendlyELEC NEO3, ESPRESSObin, MACCHIATObin, GL-MV1000; GL-MT6000 on vanilla OpenWrt; GL firmware on 21.02 (e.g. MT7987) | 24.10.x; also 21.02 GL firmware | Yes | Yes | Yes (`all`) | ZET fine on 16 MB flash / 128 MB RAM. ziti-router wants 128 MB+ flash (large static Go binary). | Native build. The canonical vanilla-OpenWRT aarch64 tag. |
 | `aarch64_cortex-a53_neon-vfpv4` | GL.iNet QSDK: **GL-BE3600 (Slate 7)**, GL-MT6000 (Flint 2), GL-AXT1800 (Slate AX), GL-MT3000 (Beryl AX), GL-AX1800 (Flint) | 23.05-SNAPSHOT (GL QSDK v12.5, fw 4.5+) | Yes | Yes | Yes (`all`) | Slate 7 has 512 MB NAND / 1 GB RAM -- roomy. Older QSDK boxes vary; ZET is comfortable, router needs headroom. | Server-side repack: same aarch64 binary as the row above, control tag rewritten. `_neon-vfpv4` is vestigial 32-bit naming; ISA is identical. No local repack needed from the feed. |
+| `arm_cortex-a15_neon-vfpv4` | IPQ806x: Netgear R7800 and other Krait 400 boards | 24.10.x (ipq806x) | Yes | **No** | Yes (`all`) | R7800 has 128 MB flash / 512 MB RAM; ZET + LuCI fit easily. | Native build, validated on an R7800 with ZET 1.22.1. |
 | `x86_64` | Any x86_64 OpenWRT box, VM, mini PC, APU2/APU4, virtualized router; QEMU smoke target | 23.05.x | Yes | Yes | Yes (`all`) | Disk-backed; both components fit trivially. | Native build. Also the CI QEMU install-smoke target. |
 | `arm_cortex-a7_neon-vfpv4` | GL.iNet IPQ4018/4019: GL-B1300, GL-AP1300, GL-S1300 | 23.05.x (ipq40xx) | Yes (experimental) | **No** | Yes (`all`) | Typically 16-32 MB flash / 256 MB RAM. ZET + LuCI fit; router would not. | **Experimental**: build wired up (CI `continue-on-error`), not validated on hardware. Feed carries 3 packages (no router). |
 | `mipsel_24kc` | GL.iNet MT7621: GL-MT1300 (Beryl), GL-AR750S (Slate), GL-X750 (Spitz), GL-AR300M (newer rev) | 23.05.x (ramips/mt7621) | Yes (experimental) | **No** | Yes (`all`) | Small: often 16-32 MB flash / 128-256 MB RAM. ZET + LuCI only; watch free flash. | **Experimental**: wired up, not validated. Feed carries 3 packages (no router). |
@@ -59,7 +60,7 @@ reports (usually the last line).
 Notes on the router column: `ziti-router` is restricted to aarch64 + x86_64 via `DEPENDS:=@(aarch64||x86_64)`. The
 self-built cross-compile flow only produces arm64 and amd64 static binaries, and the binary is too large for the
 typical 16 MB flash budget on the 32-bit boxes anyway (roughly 19 MB unpacked per this repo's own measurement; plan for
-tens of MB of install footprint, so a device with 128 MB+ flash). ZET is a dynamically-linked musl binary and is much
+tens of MB of install footprint, so a device with 128 MB+ flash). ZET is a musl binary with OpenSSL linked in and is much
 lighter; it and its shared-library deps install comfortably on a 16 MB device.
 
 ### Could work but not published
@@ -81,30 +82,30 @@ out of reach regardless.
 
 ## OpenWRT version support
 
-**Target line: 23.05.x.** ZET is built against the OpenWRT 23.05.5 SDK and dynamically links a specific set of shared
-libraries: `libuv1`, `libopenssl3`, `zlib`, `libjson-c5`, `libsodium`, `libprotobuf-c`, `libpcap1`, `libatomic1`. opkg
-resolves those from your device's own feeds at install time, so the device's libraries must be ABI-compatible with what
-ZET was linked against.
+**Build line: 24.10.5.** ZET is built against the OpenWRT 24.10.5 SDK with OpenSSL, libsodium and libuv linked
+statically. The only shared libraries it loads are `zlib`, `libjson-c5`, `libprotobuf-c`, `llhttp9` (shipped by this
+feed), `libatomic1`, `libgcc` and musl. opkg resolves those from your device's own feeds at install time. Because
+OpenSSL is static, the device's libopenssl version (1.1, 3.0 or 3.2) no longer matters.
 
-Verified compatible:
+Verified with ZET 1.22.1:
 
-- **OpenWRT 23.05.0 through 23.05.5** (same release line preserves ABI within the major).
-- **GL.iNet QSDK v12.5** (a close-to-23.05.5 userspace; the GL-BE3600 live test passed -- ZET loaded and ran cleanly
-  against the QSDK builds of libuv1, libopenssl3, zlib, libjson-c5, libsodium 1.0.18, libprotobuf-c 1.4.1, libpcap1,
-  libatomic1).
+- **OpenWRT 24.10.5**, `aarch64_cortex-a53` (GL-MT6000 running vanilla OpenWrt).
+- **OpenWRT 24.10.5**, `arm_cortex-a15_neon-vfpv4` (Netgear R7800).
+- **GL.iNet firmware 4.9.2 on OpenWRT 21.02**, `aarch64_cortex-a53` (GL MT7987). This firmware ships OpenSSL 1.1 and
+  libuv 1.40, and runs the same 24.10.5 package.
 
-Likely NOT compatible:
+Earlier builds (ZET 1.18.1 and older, 23.05.5 SDK, shared OpenSSL) were verified on OpenWRT 23.05.x and GL.iNet QSDK
+v12.5 (GL-BE3600). The 1.22.1 package has not been re-tested there, but it needs fewer shared libraries than those
+builds did.
 
-- **22.x and earlier**: ships **libopenssl 1.1**, a different SONAME/ABI than the libopenssl 3.x ZET is linked against.
-  On GL.iNet, this maps to firmware **4.4 and below** (OpenWRT 21.02 / 22.03). ZET will fail to resolve/load. Not
-  supported.
-- **24.x**: libopenssl was bumped to **3.2**; untested here and not published. It may work if the other SONAMEs held,
-  but it is unverified.
+Not supported:
 
-What supporting 22.x or 24.x would take: rebuild ZET (and llhttp9) against that release line's SDK so the packages link
-the matching library SONAMEs, then publish a new per-line feed. `ziti-router` is unaffected by this -- it is a fully
-static `CGO_ENABLED=0` Go binary with zero shared-library dependencies, so it runs on any aarch64-musl or x86_64-musl
-OpenWRT 23.05 or later regardless of the libopenssl situation. `luci-app-ziti` is `Architecture: all` and only needs
+- **32-bit ARM and MIPS on 21.02 or older.** 21.02 ships musl 1.1.24; musl 1.2 (22.03 and later) uses a 64-bit `time_t`
+  on 32-bit targets, so binaries from newer SDKs do not run on the older ABI. aarch64 and x86_64 are not affected.
+- **Building with the 21.02 SDK.** Its OpenSSL 1.1 headers cannot build ZET 1.15 or later (tlsuv requires OpenSSL 3).
+
+`ziti-router` is unaffected by any of this -- it is a fully static `CGO_ENABLED=0` Go binary with zero shared-library
+dependencies, so it runs on any aarch64-musl or x86_64-musl OpenWRT 23.05 or later. `luci-app-ziti` is `Architecture: all` and only needs
 `luci-base` from 23.05 or later (older LuCI lacks the JS-view runtime).
 
 ## The easy-install path (public feed)
@@ -174,9 +175,10 @@ After install, restart rpcd so the LuCI backend registers: `/etc/init.d/rpcd res
 - **Small-flash 32-bit devices (mips/armv7).** The MT7621 and IPQ40xx GL.iNet boxes often have only 16-32 MB of flash.
   ZET plus its shared-library deps plus LuCI fit, but headroom is tight; check free flash with `df -h` before and after.
   These arches are also experimental (see below).
-- **Firmware too old (GL.iNet 4.4 and below).** OpenWRT 21.02 / 22.03-based firmware ships libopenssl 1.1 and cannot
-  load ZET. If your device is end-of-life on GL.iNet's roadmap and stuck below firmware 4.5, this feed will not work for
-  it. Check **Admin Panel -> System -> Firmware**.
+- **Older GL.iNet firmware (4.4 and below, OpenWRT 21.02 / 22.03).** aarch64 devices work: ZET links OpenSSL
+  statically, so the firmware's OpenSSL 1.1 does not matter (verified on a GL MT7987 with 21.02-based firmware).
+  32-bit ARM and MIPS devices on 21.02 firmware cannot run it (musl `time_t` ABI change). 22.03-based firmware is
+  untested. Check **Admin Panel -> System -> Firmware**.
 - **dropbear scp (manual sideload only).** If you sideload ipks by hand instead of using the feed, GL.iNet's SSH server
   is dropbear and lacks `sftp-server`; use `scp -O` to force the legacy protocol. Not an issue for the feed path.
 
@@ -186,15 +188,14 @@ After install, restart rpcd so the LuCI backend registers: `/etc/init.d/rpcd res
   QEMU install smoke. ZET installs, links, parses UCI, and (on the Slate) carries a full-tunnel client dataplane end to
   end. These are the recommended starting points.
 - **Tier 2 -- should work, not individually hardware-tested.** Other `aarch64_cortex-a53` devices (vanilla mvebu SBCs,
-  other GL.iNet QSDK boxes like GL-MT6000 / GL-AXT1800 / GL-MT3000 / GL-AX1800). Same ISA, same binary, same
-  23.05-class ABI. High confidence, but each specific model is unproven here.
+  other GL.iNet QSDK boxes like GL-MT6000 / GL-AXT1800 / GL-MT3000 / GL-AX1800). Same ISA, same binary. High confidence, but each specific model is unproven here.
 - **Tier 3 -- experimental.** `arm_cortex-a7_neon-vfpv4` (GL-B1300 / GL-AP1300 / GL-S1300) and `mipsel_24kc`
   (GL-MT1300 / GL-AR750S / GL-X750 / GL-AR300M). The feed publishes ZET + llhttp + LuCI for these (no router), but the
   builds are wired up as CI `continue-on-error` and have **not** been validated on hardware. If it works for you, or if
   it does not, open an issue.
 - **Tier 4 -- needs rebuild or unsupported.** `aarch64_generic` / `-a72` / `-a76` (repack rule not yet added, no
-  rebuild needed). Big-endian MIPS, other 32-bit ARM, riscv64 (full separate build needed). OpenWRT 22.x and earlier
-  (libopenssl 1.1 ABI mismatch) and 24.x (libopenssl 3.2, untested).
+  rebuild needed). Big-endian MIPS, other 32-bit ARM, riscv64 (full separate build needed). 32-bit targets on OpenWRT
+  21.02 or older (musl `time_t` ABI).
 
 ## Sources
 

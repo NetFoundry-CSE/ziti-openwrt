@@ -1,6 +1,7 @@
 # Integration notes
 
-Working ZET `.ipk` produced for `aarch64_cortex-a53` on OpenWRT 23.05.5 musl.
+Working ZET `.ipk` produced for `aarch64_cortex-a53` and `arm_cortex-a15_neon-vfpv4` on the OpenWRT 24.10.5 SDK
+(OpenSSL, libsodium and libuv linked statically).
 See `docs/lessons-learned.md` for the full narrative; this file is the
 checklist + the resolved/open TODOs.
 
@@ -8,8 +9,9 @@ checklist + the resolved/open TODOs.
 
 | Component             | Version  | Source                                               |
 |-----------------------|----------|------------------------------------------------------|
-| OpenWRT release line  | 23.05.5  | stable, except where target requires SNAPSHOT (below)|
-| ziti-edge-tunnel      | v1.18.1  | github.com/openziti/ziti-tunnel-sdk-c (PKG_RELEASE 4) |
+| OpenWRT SDK           | 24.10.5  | stable, except where target requires SNAPSHOT (below)|
+| ziti-edge-tunnel      | v1.22.1  | github.com/openziti/ziti-tunnel-sdk-c                |
+| ziti-sdk-c            | 1.22.1   | github.com/openziti/ziti-sdk-c (pinned by ZET)       |
 | ziti (router)         | v1.6.15  | github.com/openziti/ziti, prebuilt linux-{arm64,amd64}|
 
 ## Reconciled cross-package conventions
@@ -31,8 +33,8 @@ during the integration pass:
 
 1. **PKG_HASH placeholders.** *(Resolved.)* Hashes resolved from upstream and
    pinned:
-   - `ziti-edge-tunnel`: `12f01f561a3d70db796ed73691edac5498e931284171571e2280102140f37fd0`
-     (codeload source tarball at `refs/tags/v1.15.1`).
+   - `ziti-edge-tunnel`: `803561ea56cb464c47e62a970a99aeb7a5a9727a662392031e0b9b14e2b88ad6`
+     (codeload source tarball at `refs/tags/v1.22.1`).
    - `ziti-router-bin` (per-arch via `ifeq ($(ARCH),...)`):
      - aarch64 / `ziti-linux-arm64-1.6.15.tar.gz`:
        `f004816086d98260b66f3d4b8f9a2e86af3b38eb49b4a59292adbe1582433996`
@@ -58,7 +60,8 @@ during the integration pass:
 3. **mbedtls vs openssl for ZET.** *(Resolved -- using openssl.)* OpenWRT's
    mbedtls is built without the debug API (`mbedtls_debug_set_threshold`)
    which tlsuv's mbedtls engine references unconditionally, causing link
-   errors. Switched to `TLSUV_TLSLIB=openssl` + `+libopenssl` in DEPENDS.
+   errors. Switched to `TLSUV_TLSLIB=openssl`. OpenSSL is now linked statically
+   (`OPENSSL_USE_STATIC_LIBS=ON`), so `libopenssl` is no longer in DEPENDS.
    Matches NetFoundry's choice for the same reason.
 4. **PowerShell parse check.** *(Resolved.)* All `.ps1` files under `tools/`
    (build-sdk, build-matrix, test-qemu, qemu-helpers, publish-feed,

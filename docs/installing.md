@@ -29,7 +29,7 @@ matches your device.
 On the host (substitute your router's IP):
 
 ```sh
-scp ziti-edge-tunnel_1.15.1-1_aarch64_cortex-a53.ipk \
+scp ziti-edge-tunnel_1.22.1-r1_aarch64_cortex-a53.ipk \
     llhttp9_9.4.1-1_aarch64_cortex-a53.ipk \
     root@192.168.8.1:/tmp/
 ```
@@ -41,9 +41,10 @@ opkg update
 opkg install /tmp/llhttp9_*.ipk /tmp/ziti-edge-tunnel_*.ipk
 ```
 
-`opkg` will pull in any missing runtime deps (`libuv`, `libopenssl`,
-`zlib`, `libjson-c`, `libsodium`, `libprotobuf-c`, `libpcap`, `libatomic`,
+`opkg` will pull in any missing runtime deps (`libuv`, `zlib`,
+`libjson-c`, `libsodium`, `libprotobuf-c`, `libpcap`, `libatomic`,
 `kmod-tun`, `ip-full`, `ca-bundle`) from your device's existing feeds.
+OpenSSL, libsodium and libuv are linked statically, so `libopenssl3` is not a runtime dependency.
 
 Then enable the service:
 

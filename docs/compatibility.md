@@ -24,6 +24,7 @@ tag does not match what `opkg print-architecture` reports.
 |---|---|---|
 | `aarch64_cortex-a53` | mvebu Cortex-A53 (GL-MV1000, NanoPi R2S, FriendlyELEC NEO3, ESPRESSObin, MACCHIATObin) | Native build |
 | `aarch64_cortex-a53_neon-vfpv4` | GL.iNet QSDK (GL-BE3600, GL-MT6000, GL-AXT1800) | Repacked control tag, same binary |
+| `arm_cortex-a15_neon-vfpv4` | IPQ806x (Netgear R7800, other Krait 400 boards) | Native build (validated on an R7800, OpenWrt 24.10.5) |
 | `x86_64` | OpenWRT x86_64 routers and VMs | Native build |
 | `arm_cortex-a7_neon-vfpv4` | GL.iNet IPQ4018/4019 (GL-B1300, GL-AP1300, GL-S1300) | Native build (experimental, ZET + LuCI only) |
 | `mipsel_24kc` | GL.iNet MT7621 (GL-MT1300, GL-AR750S, GL-X750, GL-AR300M v2) | Native build (experimental, ZET + LuCI only) |
@@ -47,7 +48,7 @@ just rewrites the `Architecture:` line in the `.ipk` control file.
 
 Different ISA -- requires a per-target SDK and a full rebuild:
 
-- 32-bit ARM (`arm_cortex-a7`, `arm_cortex-a9`, `arm_cortex-a15`)
+- 32-bit ARM (`arm_cortex-a9`, and other 32-bit ARM tags not listed above)
 - MIPS, MIPSEL (`mips_24kc`, `mipsel_24kc`)
 - riscv64
 
@@ -57,17 +58,24 @@ borderline (the binary is ~19 MB).
 
 ## OpenWRT release-line compatibility
 
-`ziti-edge-tunnel` dynamically links libuv1, libopenssl3, zlib, libjson-c5, libsodium,
-libprotobuf-c, libpcap1, libatomic1. ABI compatibility verified against:
+Packages are built with the OpenWRT 24.10.5 SDK. OpenSSL 3, libsodium and libuv are linked
+statically. The binary loads only zlib, libjson-c5, libprotobuf-c, llhttp9 and libatomic1 (plus
+libgcc and musl).
 
-- OpenWRT 23.05.5 (the build target)
-- GL.iNet QSDK v12.5 (close-to-23.05.5 userspace; live test on GL-BE3600 passed)
+Verified on hardware with ZET 1.22.1:
 
-Likely compatible (same release line preserves ABI within a major):
+- OpenWRT 24.10.5, `aarch64_cortex-a53` (GL-MT6000 on vanilla OpenWrt)
+- OpenWRT 24.10.5, `arm_cortex-a15_neon-vfpv4` (Netgear R7800)
+- GL.iNet firmware 4.9.2 on OpenWRT 21.02, `aarch64_cortex-a53` (GL MT7987). Because OpenSSL is
+  static, the 24.10.5 package runs against the device's OpenSSL 1.1 userspace.
 
-- OpenWRT 23.05.0 through 23.05.5
+Earlier builds (ZET 1.18.1 and older, 23.05.5 SDK, shared OpenSSL) were verified on OpenWRT 23.05.5 and GL.iNet QSDK v12.5
+(GL-BE3600).
 
-Likely NOT compatible:
+Not supported:
 
-- 22.x and earlier (libopenssl 1.1 vs 3.x)
-- 24.x (untested; libopenssl bumped to 3.2)
+- 32-bit ARM and MIPS devices on 21.02 or older firmware. 21.02 ships musl 1.1.24; 22.03 moved to
+  musl 1.2, which uses a 64-bit `time_t` on 32-bit targets, so binaries from newer SDKs will not run
+  on the older ABI. (22.03 itself is untested.)
+- Building with the 21.02 SDK. Its OpenSSL 1.1 headers cannot build ZET 1.15 or later (tlsuv
+  requires OpenSSL 3).

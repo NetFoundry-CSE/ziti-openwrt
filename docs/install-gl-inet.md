@@ -7,10 +7,12 @@ local build.
 
 ## Supported devices
 
-**Firmware requirement:** GL.iNet firmware 4.5 or later (which is OpenWRT 23.05-based). Older firmware lines
-(4.4 and below, on OpenWRT 21.02 / 22.03) are **not supported** -- libopenssl ABI is incompatible. If your device
-is end-of-life on GL.iNet's update roadmap and stuck below 4.5, this feed will not work for you. Check
-**Admin Panel -> System -> Firmware** for your current version.
+**Firmware requirement:** GL.iNet firmware 4.5 or later (OpenWRT 23.05-based) is the main target. ZET links
+OpenSSL statically, so GL.iNet firmware built on OpenWRT 21.02 also works on **aarch64** devices: the
+`aarch64_cortex-a53` package from the 24.10.5 SDK runs on a GL MT7987 with GL firmware 4.9.2 (21.02). 32-bit
+ARM and MIPS devices on 21.02 firmware are **not supported**, because musl's 32-bit `time_t` ABI changed after
+21.02. 22.03-based firmware is untested. Do not try to build with the 21.02 SDK: its OpenSSL 1.1 headers
+cannot build ZET 1.15 or later. Check **Admin Panel -> System -> Firmware** for your current version.
 
 Find your device's arch tag by SSH'ing in and running:
 
@@ -24,7 +26,7 @@ usually the right one):
 | Arch tag your device reports | Example GL.iNet devices | Feed subdirectory |
 |---|---|---|
 | `aarch64_cortex-a53_neon-vfpv4` | GL-BE3600, GL-MT6000, GL-AXT1800, GL-MT3000 (IPQ50xx/60xx/80xx) | `aarch64_cortex-a53_neon-vfpv4/` |
-| `aarch64_cortex-a53` | Vanilla 23.05 ARM SBCs, generic mvebu | `aarch64_cortex-a53/` |
+| `aarch64_cortex-a53` | Vanilla OpenWrt ARM SBCs, generic mvebu, GL firmware on 21.02 (e.g. MT7987) | `aarch64_cortex-a53/` |
 | `arm_cortex-a7_neon-vfpv4` | GL-B1300, GL-AP1300, GL-S1300 (IPQ4018/4019) | `arm_cortex-a7_neon-vfpv4/` (experimental, see below) |
 | `mipsel_24kc` | GL-MT1300, GL-AR750S, GL-X750, GL-AR300M (newer rev) (MT7621) | `mipsel_24kc/` (experimental, see below) |
 | `x86_64` | x86 OpenWRT, QEMU smoke target | `x86_64/` |
@@ -114,8 +116,8 @@ Do this for **`ziti-edge-tunnel`** and **`llhttp9`**. (Skip `luci-app-ziti`; it'
 
 ```bash
 REPACK=/tmp/repack
-SRC=/path/to/build/aarch64_cortex-a53/ziti-edge-tunnel_1.15.1-1_aarch64_cortex-a53.ipk
-OUT=/tmp/ziti-edge-tunnel_1.15.1-1_aarch64_cortex-a53_neon-vfpv4.ipk
+SRC=/path/to/build/aarch64_cortex-a53/ziti-edge-tunnel_1.22.1-r1_aarch64_cortex-a53.ipk
+OUT=/tmp/ziti-edge-tunnel_1.22.1-r1_aarch64_cortex-a53_neon-vfpv4.ipk
 
 rm -rf "$REPACK" && mkdir -p "$REPACK/extracted" "$REPACK/control"
 cp "$SRC" "$REPACK/orig.ipk"
@@ -149,7 +151,7 @@ that dropbear understands:
 
 ```bash
 ROUTER=192.168.8.1
-scp -O /tmp/ziti-edge-tunnel_1.15.1-1_aarch64_cortex-a53_neon-vfpv4.ipk root@$ROUTER:/tmp/
+scp -O /tmp/ziti-edge-tunnel_1.22.1-r1_aarch64_cortex-a53_neon-vfpv4.ipk root@$ROUTER:/tmp/
 scp -O /tmp/llhttp9_9.4.1-1_aarch64_cortex-a53_neon-vfpv4.ipk         root@$ROUTER:/tmp/
 scp -O /path/to/build/luci/luci-app-ziti_*_all.ipk                    root@$ROUTER:/tmp/
 ```
@@ -169,15 +171,15 @@ opkg update
 opkg install /tmp/llhttp9_*.ipk /tmp/ziti-edge-tunnel_*.ipk /tmp/luci-app-ziti_*.ipk
 ```
 
-`opkg` will pull the runtime deps (`libuv`, `libopenssl3`, `zlib`, `libjson-c5`, `libsodium`, `libprotobuf-c`,
-`libpcap1`, `libatomic1`, `kmod-tun`, `ip-full`, `ca-bundle`) from the GL.iNet feed. The QSDK build of these
-libs is ABI-compatible with our build of ZET in practice -- the following combination has been verified to
-load and run cleanly:
+`opkg` will pull the runtime deps (`libuv`, `zlib`, `libjson-c5`, `libsodium`, `libprotobuf-c`,
+`libpcap1`, `libatomic1`, `kmod-tun`, `ip-full`, `ca-bundle`) from the GL.iNet feed. OpenSSL, libsodium and
+libuv are linked statically, so `libopenssl3` is not a runtime dependency. The QSDK build of these libs is
+ABI-compatible with our build of ZET in practice -- the following combination has been verified to load and
+run cleanly:
 
 | Library      | Version on device |
 |--------------|-------------------|
 | libuv        | 1.x               |
-| libopenssl   | 3                 |
 | zlib         | (stock)           |
 | libjson-c    | 5                 |
 | libsodium    | 1.0.18            |
@@ -254,8 +256,6 @@ Notes:
 
 ## Known cosmetic issues
 
-- `ziti-edge-tunnel version` prints the version twice (e.g. `v1.15.1.v1.15.1`). Cosmetic; comes from cmake
-  concatenating two version args at build time. The binary is fine.
 - Log line "local 'ziti' group not found" appears at startup; ZET disables its IPC socket server in response.
   Without that socket, `ziti-edge-tunnel tunnel_status` and the LuCI Status tab's live-status RPC do not work.
   Service-level status (running / stopped) is still reported correctly. The package `postinst` now creates the
@@ -318,7 +318,7 @@ ZET, so the tunnel can come back up without an explicit start. Check `ubus call 
 
 Note that the reinstall relinks against whatever libraries the new firmware ships, which is the point. Do not try
 to preserve the binaries across the upgrade by listing them in `/etc/sysupgrade.conf`: ZET is dynamically linked,
-and carrying it onto a rootfs with a bumped `libopenssl` or `libuv` gives you a binary that fails to load or, worse,
+and carrying it onto a rootfs with different shared libraries (json-c, protobuf-c, zlib) gives you a binary that fails to load or, worse,
 loads and misbehaves. Reinstalling from the feed is the supported path.
 
 ### Where the LuCI UI actually lives on GL firmware
