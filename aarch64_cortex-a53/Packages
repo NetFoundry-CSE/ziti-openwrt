@@ -1,0 +1,86 @@
+Package: llhttp9
+Version: 9.4.1-r1
+Depends: libc
+Provides: llhttp
+Source: /feed/llhttp
+SourceName: llhttp
+License: MIT
+LicenseFiles: LICENSE-MIT
+Section: libs
+SourceDateEpoch: 1766005702
+URL: https://github.com/nodejs/llhttp
+ABIVersion: 9
+Maintainer: openwrt-openziti contributors
+Architecture: aarch64_cortex-a53
+Installed-Size: 71680
+Description:  HTTP/1.1 parser (nodejs/llhttp)
+Filename: llhttp9_9.4.1-r1_aarch64_cortex-a53.ipk
+Size: 21359
+SHA256sum: 4fe6d12acdee9e6a4ce29fe1162a76bcf6d99af588a4cfc1021a585c5cbf1110
+
+Package: luci-app-ziti
+Version: 0.1.0-r3
+Depends: libc, luci-base, ziti-edge-tunnel
+Source: /feed/luci-app-ziti
+SourceName: luci-app-ziti
+License: Apache-2.0
+Section: luci
+SourceDateEpoch: 1766005702
+URL: https://openziti.io
+Maintainer: openwrt-openziti contributors
+Architecture: all
+Installed-Size: 61440
+Description:  LuCI web UI for managing OpenZiti identities, enrollment via JWT, and the
+ ziti-edge-tunnel service on OpenWRT.
+Filename: luci-app-ziti_0.1.0-r3_all.ipk
+Size: 13556
+SHA256sum: 49d3179aaa896b0dbe5aed1873b9517f2c37fd82dad76ad83d69570c6d5652a6
+
+Package: ziti-edge-tunnel
+Version: 1.22.1-r1
+Depends: libc, libuv1, libsodium, zlib, libjson-c5, libprotobuf-c, libpcap1, llhttp9, libatomic1, kmod-tun, ip-full, ca-bundle
+Source: /feed/ziti-edge-tunnel
+SourceName: ziti-edge-tunnel
+License: Apache-2.0
+LicenseFiles: LICENSE
+Section: net
+SourceDateEpoch: 1766005702
+URL: https://openziti.io/
+Maintainer: OpenZiti contributors <developers@openziti.org>
+Architecture: aarch64_cortex-a53
+Installed-Size: 4567040
+Description:  ziti-edge-tunnel is the C tunneler from openziti/ziti-tunnel-sdk-c.
+ It hosts and dials OpenZiti services and exposes them locally via a tun
+ device, providing transparent zero-trust connectivity. State and enrolled
+ identities live under /etc/ziti/ on overlay so they survive reboots.
+Filename: ziti-edge-tunnel_1.22.1-r1_aarch64_cortex-a53.ipk
+Size: 1914707
+SHA256sum: 2eb8052d6805314e83a7ca357cddf08c45ed7328bc702aba9dd769fcf8432178
+
+Package: ziti-router
+Version: 1.6.15-r1
+Depends: libc, ca-bundle
+Source: /feed/ziti-router
+SourceName: ziti-router
+License: Apache-2.0
+LicenseFiles: LICENSE
+Section: net
+SourceDateEpoch: 1766005702
+URL: https://openziti.io
+Maintainer: openwrt-openziti contributors
+Architecture: aarch64_cortex-a53
+Installed-Size: 70502400
+Description:  OpenZiti edge router (`ziti-router`). Statically-linked Go binary,
+ built from openziti/ziti v1.6.15 with CGO_ENABLED=0 so it
+ runs unmodified on musl OpenWRT. The binary is multi-call -- both
+ `/usr/bin/ziti` and `/usr/bin/ziti-router` (symlink) are installed.
+
+ The router must be enrolled with `ziti-router enroll` against an
+ OpenZiti controller before it will start successfully.
+
+ Not available on mips/mipsel/armv7. Run tools/build-ziti-router.sh on
+ the build host before building this package.
+Filename: ziti-router_1.6.15-r1_aarch64_cortex-a53.ipk
+Size: 19391362
+SHA256sum: f2d926a3c43164e7eb200604d40a222977ee1f89735317d4f75ecb1464c05ecb
+

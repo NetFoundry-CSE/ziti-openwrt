@@ -1,0 +1,59 @@
+Package: llhttp9
+Version: 9.4.1-r1
+Depends: libc
+Provides: llhttp
+Source: /feed/llhttp
+SourceName: llhttp
+License: MIT
+LicenseFiles: LICENSE-MIT
+Section: libs
+SourceDateEpoch: 1766005702
+URL: https://github.com/nodejs/llhttp
+ABIVersion: 9
+Maintainer: openwrt-openziti contributors
+Architecture: arm_cortex-a15_neon-vfpv4
+Installed-Size: 71680
+Description:  HTTP/1.1 parser (nodejs/llhttp)
+Filename: llhttp9_9.4.1-r1_arm_cortex-a15_neon-vfpv4.ipk
+Size: 20315
+SHA256sum: 18f67612d7dda359927ed1604c6a764458a9bcaab9c4da2008f84dcdd1c4808f
+
+Package: luci-app-ziti
+Version: 0.1.0-r3
+Depends: libc, luci-base, ziti-edge-tunnel
+Source: /feed/luci-app-ziti
+SourceName: luci-app-ziti
+License: Apache-2.0
+Section: luci
+SourceDateEpoch: 1766005702
+URL: https://openziti.io
+Maintainer: openwrt-openziti contributors
+Architecture: all
+Installed-Size: 61440
+Description:  LuCI web UI for managing OpenZiti identities, enrollment via JWT, and the
+ ziti-edge-tunnel service on OpenWRT.
+Filename: luci-app-ziti_0.1.0-r3_all.ipk
+Size: 13556
+SHA256sum: 49d3179aaa896b0dbe5aed1873b9517f2c37fd82dad76ad83d69570c6d5652a6
+
+Package: ziti-edge-tunnel
+Version: 1.22.1-r1
+Depends: libc, libuv1, libsodium, zlib, libjson-c5, libprotobuf-c, libpcap1, llhttp9, libatomic1, kmod-tun, ip-full, ca-bundle
+Source: /feed/ziti-edge-tunnel
+SourceName: ziti-edge-tunnel
+License: Apache-2.0
+LicenseFiles: LICENSE
+Section: net
+SourceDateEpoch: 1766005702
+URL: https://openziti.io/
+Maintainer: OpenZiti contributors <developers@openziti.org>
+Architecture: arm_cortex-a15_neon-vfpv4
+Installed-Size: 3471360
+Description:  ziti-edge-tunnel is the C tunneler from openziti/ziti-tunnel-sdk-c.
+ It hosts and dials OpenZiti services and exposes them locally via a tun
+ device, providing transparent zero-trust connectivity. State and enrolled
+ identities live under /etc/ziti/ on overlay so they survive reboots.
+Filename: ziti-edge-tunnel_1.22.1-r1_arm_cortex-a15_neon-vfpv4.ipk
+Size: 1727357
+SHA256sum: 48015e57cf071fd1c70376f22576e610bd3c80731fae0b8b5b3972a4cf75bf72
+

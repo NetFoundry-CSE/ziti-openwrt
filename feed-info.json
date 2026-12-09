@@ -1,0 +1,5 @@
+{
+  "generated": "2026-12-09T16:58:58Z",
+  "base_url": "https://NetFoundry-CSE.github.io/ziti-openwrt",
+  "targets": [{"name":"aarch64_cortex-a53","package_count":4,"signed":false},{"name":"aarch64_cortex-a53_neon-vfpv4","package_count":4,"signed":false},{"name":"arm_cortex-a15_neon-vfpv4","package_count":3,"signed":false},{"name":"arm_cortex-a7_neon-vfpv4","package_count":3,"signed":false},{"name":"mipsel_24kc","package_count":3,"signed":false},{"name":"x86_64","package_count":4,"signed":false}]
+}

@@ -1,0 +1,59 @@
+Package: llhttp9
+Version: 9.4.1-r1
+Depends: libc
+Provides: llhttp
+Source: /feed/llhttp
+SourceName: llhttp
+License: MIT
+LicenseFiles: LICENSE-MIT
+Section: libs
+SourceDateEpoch: 1766005702
+URL: https://github.com/nodejs/llhttp
+ABIVersion: 9
+Maintainer: openwrt-openziti contributors
+Architecture: mipsel_24kc
+Installed-Size: 71680
+Description:  HTTP/1.1 parser (nodejs/llhttp)
+Filename: llhttp9_9.4.1-r1_mipsel_24kc.ipk
+Size: 17845
+SHA256sum: 8a37769d18b13f09b7c7d4be922884ade4c5b694b91c601564de73ea4718b00e
+
+Package: luci-app-ziti
+Version: 0.1.0-r3
+Depends: libc, luci-base, ziti-edge-tunnel
+Source: /feed/luci-app-ziti
+SourceName: luci-app-ziti
+License: Apache-2.0
+Section: luci
+SourceDateEpoch: 1766005702
+URL: https://openziti.io
+Maintainer: openwrt-openziti contributors
+Architecture: all
+Installed-Size: 61440
+Description:  LuCI web UI for managing OpenZiti identities, enrollment via JWT, and the
+ ziti-edge-tunnel service on OpenWRT.
+Filename: luci-app-ziti_0.1.0-r3_all.ipk
+Size: 13556
+SHA256sum: 49d3179aaa896b0dbe5aed1873b9517f2c37fd82dad76ad83d69570c6d5652a6
+
+Package: ziti-edge-tunnel
+Version: 1.22.1-r1
+Depends: libc, libuv1, libsodium, zlib, libjson-c5, libprotobuf-c, libpcap1, llhttp9, libatomic1, kmod-tun, ip-full, ca-bundle
+Source: /feed/ziti-edge-tunnel
+SourceName: ziti-edge-tunnel
+License: Apache-2.0
+LicenseFiles: LICENSE
+Section: net
+SourceDateEpoch: 1766005702
+URL: https://openziti.io/
+Maintainer: OpenZiti contributors <developers@openziti.org>
+Architecture: mipsel_24kc
+Installed-Size: 4106240
+Description:  ziti-edge-tunnel is the C tunneler from openziti/ziti-tunnel-sdk-c.
+ It hosts and dials OpenZiti services and exposes them locally via a tun
+ device, providing transparent zero-trust connectivity. State and enrolled
+ identities live under /etc/ziti/ on overlay so they survive reboots.
+Filename: ziti-edge-tunnel_1.22.1-r1_mipsel_24kc.ipk
+Size: 1719021
+SHA256sum: 777e3319c0de54cdc1b71942916afa252b18e7facefdec8104279108a387b724
+
