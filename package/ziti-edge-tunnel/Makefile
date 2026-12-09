@@ -7,14 +7,19 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=ziti-edge-tunnel
-PKG_VERSION:=1.18.1
-PKG_RELEASE:=4
+PKG_VERSION:=1.22.1
+PKG_RELEASE:=1
+
+# ziti-sdk-c version pinned by ziti-tunnel-sdk-c at PKG_VERSION.
+# See ZITI_SDK_VERSION in upstream CMakeLists.txt; tools/check-upstream-versions.sh
+# updates it together with PKG_VERSION.
+ZITI_SDK_C_VERSION:=1.22.1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/openziti/ziti-tunnel-sdk-c/tar.gz/refs/tags/v$(PKG_VERSION)?
 PKG_SOURCE_SUBDIR:=ziti-tunnel-sdk-c-$(PKG_VERSION)
 # sha256 of the codeload source tarball at refs/tags/v$(PKG_VERSION).
-PKG_HASH:=9f780b7d46da7467941f800966a39a634b65b02bc36bfb953ffd3784ca6659ff
+PKG_HASH:=803561ea56cb464c47e62a970a99aeb7a5a9727a662392031e0b9b14e2b88ad6
 
 PKG_MAINTAINER:=OpenZiti contributors <developers@openziti.org>
 PKG_LICENSE:=Apache-2.0
@@ -27,7 +32,12 @@ PKG_USE_MIPS16:=0
 # Build-only dep: tlsuv (vendored inside ZET) calls find_package(llhttp).
 # llhttp lives as a sibling package in this feed; this declaration causes
 # the SDK to build+stage it before our cmake configure runs.
-PKG_BUILD_DEPENDS:=llhttp stc
+#
+# openssl is build-only: ZET links libssl.a/libcrypto.a statically (see
+# OPENSSL_USE_STATIC_LIBS below), so the package has no runtime libopenssl
+# dependency and runs on firmware with a different OpenSSL (e.g. GL.iNet
+# firmware on OpenWrt 21.02, which ships OpenSSL 1.1).
+PKG_BUILD_DEPENDS:=llhttp stc openssl
 
 CMAKE_INSTALL:=1
 
@@ -40,7 +50,7 @@ define Package/ziti-edge-tunnel
   SUBMENU:=VPN
   TITLE:=OpenZiti edge tunneler (ZET)
   URL:=https://openziti.io/
-  DEPENDS:=+libuv +libopenssl +zlib +libjson-c +libsodium +libprotobuf-c +libpcap +llhttp +libatomic +kmod-tun +ip-full +ca-bundle
+  DEPENDS:=+libuv +libsodium +zlib +libjson-c +libprotobuf-c +libpcap +llhttp +libatomic +kmod-tun +ip-full +ca-bundle
 endef
 
 define Package/ziti-edge-tunnel/description
@@ -74,10 +84,12 @@ CMAKE_OPTIONS += \
 	-DHAVE_LIBSODIUM=ON \
 	-DZITI_TUNNEL_BUILD_TESTS=OFF \
 	-DDISABLE_SEMVER_VERIFICATION=ON \
-	-DGIT_VERSION=v$(PKG_VERSION) \
-	-DPROJECT_SEMVER=$(PKG_VERSION) \
 	-Dunofficial-sodium_DIR=$(PKG_BUILD_DIR)/.cmake-shims/unofficial-sodium \
-	-DDISABLE_LIBSYSTEMD_FEATURE=ON
+	-DDISABLE_LIBSYSTEMD_FEATURE=ON \
+	-DOPENSSL_USE_STATIC_LIBS=ON \
+	-DGIT_VERSION=v$(PKG_VERSION)-0-g0000000 \
+	-DFETCHCONTENT_SOURCE_DIR_ZITI-SDK-C=/tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION) \
+	-DFETCHCONTENT_UPDATES_DISCONNECTED=ON
 
 # Drop the vcpkg-name shim into the source tree before cmake configure
 # runs. It re-exports OpenWRT's libsodium under the "unofficial-sodium"
@@ -86,7 +98,37 @@ define Build/Configure
 	mkdir -p $(PKG_BUILD_DIR)/.cmake-shims/unofficial-sodium
 	$(CP) ./files/cmake-shims/unofficial-sodium/unofficial-sodiumConfig.cmake \
 		$(PKG_BUILD_DIR)/.cmake-shims/unofficial-sodium/
+	# Write the real version tag to version.txt before cmake runs. The tarball's
+	# version.txt contains an unexpanded git-archive $Format placeholder; cmake
+	# reads it, fails to parse it, then falls back to git-describe which has no
+	# .git in the build container and returns empty ("." version). Overwriting
+	# with the plain tag lets cmake take the clean file-read path without needing
+	# GIT_VERSION, which otherwise causes cmake to concatenate semver+tag and
+	# produce the duplicated "v1.15.1.v1.15.1" string.
+	echo "v$(PKG_VERSION)" > $(PKG_BUILD_DIR)/version.txt
+	# Pre-stage the ziti-sdk-c sub-dependency (pinned to $(ZITI_SDK_C_VERSION) by
+	# upstream) so we control version.txt before cmake reads it.  cmake's
+	# FetchContent would normally git-clone the repo; in the SDK build container
+	# the shallow clone has no annotated-tag metadata and git-describe fails,
+	# causing cmake to fall back to version.txt which contains an unexpanded
+	# $Format: git-archive placeholder.  FETCHCONTENT_SOURCE_DIR_ZITI-SDK-C
+	# (set in CMAKE_OPTIONS) tells cmake to use this pre-staged directory
+	# directly, skipping the clone entirely.
+	mkdir -p /tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION)
+	[ -f /tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION)/CMakeLists.txt ] || { \
+		wget -q -O /tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION).tar.gz \
+			"https://github.com/openziti/ziti-sdk-c/archive/refs/tags/$(ZITI_SDK_C_VERSION).tar.gz" && \
+		tar -xzf /tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION).tar.gz \
+			-C /tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION) --strip-components=1 && \
+		rm -f /tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION).tar.gz; \
+	}
+	printf '$(ZITI_SDK_C_VERSION)\nHEAD\n0000000\n' \
+		> /tmp/ziti-sdk-c-$(ZITI_SDK_C_VERSION)/version.txt
 	$(call Build/Configure/Default)
+	# uv_thread_setname was added in libuv 1.47.0; OpenWRT feeds ship an older
+	# libuv. Thread naming is a debug aid only; removing the call is safe.
+	find $(PKG_BUILD_DIR) -path "*_deps/ziti-sdk-c-src/library/zitilib/daemon.c" \
+		-exec sed -i '/uv_thread_setname/d' {} \;
 endef
 
 # The upstream tree installs the binary as ziti-edge-tunnel under bin/.
@@ -94,9 +136,13 @@ define Package/ziti-edge-tunnel/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/ziti-edge-tunnel $(1)/usr/bin/ziti-edge-tunnel
 
+	$(INSTALL_DIR) $(1)/usr/sbin
+	$(INSTALL_BIN) ./files/usr/sbin/ziti-enroller $(1)/usr/sbin/ziti-enroller
+
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./files/etc/init.d/ziti-edge-tunnel $(1)/etc/init.d/ziti-edge-tunnel
 	$(INSTALL_BIN) ./files/etc/init.d/ziti-guard $(1)/etc/init.d/ziti-guard
+	$(INSTALL_BIN) ./files/etc/init.d/ziti-enroller $(1)/etc/init.d/ziti-enroller
 
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./files/usr/libexec/ziti-boot-guard $(1)/usr/libexec/ziti-boot-guard
@@ -133,6 +179,15 @@ if ! grep -q '^ziti:' /etc/group; then
 		[ $${gid} -ge 1000 ] && break
 	done
 	echo "ziti:x:$${gid}:" >> /etc/group
+fi
+
+# Drop-in enrollment: ziti-enroller enrolls any *.jwt placed in
+# /etc/ziti/identities and starts or reloads the tunnel afterwards.
+# Whether ziti-edge-tunnel itself starts at boot is left to its own
+# autostart setting.
+if [ -x /etc/init.d/ziti-enroller ]; then
+	/etc/init.d/ziti-enroller enable 2>/dev/null
+	/etc/init.d/ziti-enroller start 2>/dev/null
 fi
 
 exit 0

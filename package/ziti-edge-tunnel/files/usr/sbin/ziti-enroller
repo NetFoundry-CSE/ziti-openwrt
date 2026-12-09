@@ -1,0 +1,32 @@
+#!/bin/sh
+# Polls IDENTITY_DIR for *.jwt files and enrolls them via ziti-edge-tunnel.
+# After a successful enrollment the tunnel service is started (if not running)
+# or reloaded (if already running) so it picks up the new identity without a
+# full restart.  Failed JWTs are renamed *.jwt.enrollfail so they are not
+# retried indefinitely.
+
+PROG=/usr/bin/ziti-edge-tunnel
+IDENTITY_DIR=/etc/ziti/identities
+INTERVAL=30
+
+while true; do
+	for jwt in "$IDENTITY_DIR"/*.jwt; do
+		[ -f "$jwt" ] || continue
+		json="${jwt%.jwt}.json"
+		logger -t ziti-enroller "enrolling: $jwt"
+		if "$PROG" enroll -j "$jwt" -i "$json"; then
+			logger -t ziti-enroller "enrolled OK: $json"
+			rm -f "$jwt"
+			if /etc/init.d/ziti-edge-tunnel running 2>/dev/null; then
+				/etc/init.d/ziti-edge-tunnel reload
+			else
+				/etc/init.d/ziti-edge-tunnel start
+			fi
+		else
+			logger -t ziti-enroller "enrollment failed: $jwt -> ${jwt}.enrollfail"
+			mv -f "$jwt" "${jwt}.enrollfail"
+			rm -f "$json"
+		fi
+	done
+	sleep "$INTERVAL"
+done

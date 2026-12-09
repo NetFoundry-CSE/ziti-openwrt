@@ -9,11 +9,12 @@
 [CmdletBinding()]
 param(
     [string] $Package        = "ziti-edge-tunnel",
-    [string] $OpenWrtVersion = "23.05.5",
+    [string] $OpenWrtVersion = "24.10.5",
     [string[]] $Targets      = @(
         "aarch64_cortex-a53",
         "x86_64",
-        "arm_cortex-a7",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a7_neon-vfpv4",
         "mipsel_24kc",
         "mips_24kc"
     )

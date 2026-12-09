@@ -22,3 +22,8 @@ tools/.cache/
 /.claude/
 /.mercurius/
 /mercurius.yaml
+
+# Local-only directories and editor temp files
+existing/
+*~
+*.swp

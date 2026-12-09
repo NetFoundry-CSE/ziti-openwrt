@@ -47,7 +47,17 @@ if [ -n "$new" ] && is_newer "$new" "$cur"; then
 	sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${new}/"  "$mk"
 	sed -i "s/^PKG_HASH:=.*/PKG_HASH:=${sha}/"        "$mk"
 	sed -i "s/^PKG_RELEASE:=.*/PKG_RELEASE:=1/"       "$mk"
-	echo "- **ziti-edge-tunnel: ${cur} -> ${new}** (Makefile bumped; PKG_HASH=${sha}; PKG_RELEASE reset to 1)"
+	# The Makefile pre-stages ziti-sdk-c at the version ZET pins in its
+	# CMakeLists.txt (ZITI_SDK_VERSION); keep the two in step.
+	sdk=$(curl -fsSL "https://raw.githubusercontent.com/openziti/ziti-tunnel-sdk-c/v${new}/CMakeLists.txt" \
+		| sed -n 's/^set(ZITI_SDK_VERSION "\([^"]*\)".*/\1/p' | head -n1)
+	if [ -n "$sdk" ]; then
+		sed -i "s/^ZITI_SDK_C_VERSION:=.*/ZITI_SDK_C_VERSION:=${sdk}/" "$mk"
+	else
+		echo "ERROR: could not read ZITI_SDK_VERSION from ziti-tunnel-sdk-c v${new}" >&2
+		exit 1
+	fi
+	echo "- **ziti-edge-tunnel: ${cur} -> ${new}** (Makefile bumped; PKG_HASH=${sha}; ziti-sdk-c ${sdk}; PKG_RELEASE reset to 1)"
 else
 	echo "- ziti-edge-tunnel: up to date (${cur})"
 fi

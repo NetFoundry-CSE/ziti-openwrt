@@ -26,12 +26,18 @@ on:
 permissions:
   contents: write
 
+# OpenWrt release whose SDK builds every target. Passed to build-sdk.sh and
+# used for the SDK image tag, so the cache save/load steps find the image.
+env:
+  OPENWRT_VERSION: 24.10.5
+
 jobs:
   build-sdk:
     name: build-sdk (${{ matrix.target }})
     runs-on: ubuntu-latest
-    # New arches (arm_cortex-a7_neon-vfpv4, mipsel_24kc) are unverified --
-    # mark them experimental so a build failure on those does not block the
+    # Arches not yet validated on hardware (arm_cortex-a7_neon-vfpv4,
+    # mipsel_24kc) are
+    # marked experimental so a build failure on those does not block the
     # feed publish for the proven targets.
     continue-on-error: ${{ matrix.experimental == true }}
     strategy:
@@ -40,6 +46,8 @@ jobs:
         include:
           - target: aarch64_cortex-a53
           - target: x86_64
+          # Netgear R7800 / IPQ806x. Validated on hardware with ZET 1.22.1.
+          - target: arm_cortex-a15_neon-vfpv4
           - target: arm_cortex-a7_neon-vfpv4
             experimental: true
           - target: mipsel_24kc
@@ -52,22 +60,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/sdk-image.tar
-          key: sdk-img-${{ matrix.target }}-${{ hashFiles('tools/Dockerfile', 'tools/build-sdk.sh') }}
+          key: sdk-img-${{ matrix.target }}-${{ env.OPENWRT_VERSION }}-${{ hashFiles('tools/Dockerfile', 'tools/build-sdk.sh') }}
 
       - name: Restore Docker image from cache
         if: steps.docker-cache.outputs.cache-hit == 'true'
         run: docker load -i /tmp/sdk-image.tar
 
       - name: Build ziti-edge-tunnel + llhttp9
-        run: bash tools/build-sdk.sh -p ziti-edge-tunnel -t ${{ matrix.target }}
+        run: bash tools/build-sdk.sh -p ziti-edge-tunnel -t ${{ matrix.target }} -v "$OPENWRT_VERSION"
 
       - name: Build luci-app-ziti
         if: matrix.target == 'aarch64_cortex-a53'
-        run: bash tools/build-sdk.sh -p luci-app-ziti -t ${{ matrix.target }}
+        run: bash tools/build-sdk.sh -p luci-app-ziti -t ${{ matrix.target }} -v "$OPENWRT_VERSION"
 
       - name: Save Docker image to cache
         if: steps.docker-cache.outputs.cache-hit != 'true'
-        run: docker save openwrt-openziti-sdk:${{ matrix.target }}-23.05.5 -o /tmp/sdk-image.tar
+        run: docker save "openwrt-openziti-sdk:${{ matrix.target }}-$OPENWRT_VERSION" -o /tmp/sdk-image.tar
 
       - name: Collect openziti ipks
         run: bash tools/collect-ipks.sh ${{ matrix.target }}
@@ -123,7 +131,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/sdk-image.tar
-          key: sdk-img-${{ matrix.target }}-${{ hashFiles('tools/Dockerfile', 'tools/build-sdk.sh') }}
+          key: sdk-img-${{ matrix.target }}-${{ env.OPENWRT_VERSION }}-${{ hashFiles('tools/Dockerfile', 'tools/build-sdk.sh') }}
 
       - name: Load Docker image
         run: test -f /tmp/sdk-image.tar && docker load -i /tmp/sdk-image.tar || true
@@ -135,7 +143,7 @@ jobs:
           path: package/ziti-router/files/binaries/
 
       - name: Build ziti-router .ipk for target
-        run: bash tools/build-sdk.sh -p ziti-router -t ${{ matrix.target }}
+        run: bash tools/build-sdk.sh -p ziti-router -t ${{ matrix.target }} -v "$OPENWRT_VERSION"
 
       - name: Collect router ipk
         run: bash tools/collect-ipks.sh ${{ matrix.target }}

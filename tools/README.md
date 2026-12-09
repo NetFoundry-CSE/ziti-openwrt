@@ -1,6 +1,6 @@
 # tools/ -- openwrt-openziti SDK build harness
 
-Builds `.ipk` packages for openwrt-openziti by running the OpenWRT 23.05 SDK
+Builds `.ipk` packages for openwrt-openziti by running the OpenWRT SDK (24.10.5 by default)
 inside Docker. All build logic lives in PowerShell scripts so the same
 commands run locally and from CI.
 

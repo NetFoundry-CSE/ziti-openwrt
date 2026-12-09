@@ -19,7 +19,7 @@
     ziti-edge-tunnel; pass _stub to validate the harness end-to-end.
 
 .PARAMETER OpenWrtVersion
-    OpenWRT release version (default 23.05.5).
+    OpenWRT release version (default 24.10.5, matching build-sdk.sh).
 
 .PARAMETER FeedPath
     Host path to the local feed (default: <repo>/package).
@@ -43,7 +43,7 @@
 param(
     [string] $Target         = "aarch64_cortex-a53",
     [string] $Package        = "ziti-edge-tunnel",
-    [string] $OpenWrtVersion = "23.05.5",
+    [string] $OpenWrtVersion = "24.10.5",
     [string] $FeedPath       = "",
     [string] $SdkUrl         = "",
     [string] $ImageTag       = "",
@@ -78,8 +78,14 @@ function Get-SdkUrl {
     param([string] $T, [string] $V, [bool] $UseSnapshot)
 
     # Map target -> (subpath, filename suffix). Filename uses a hyphenated
-    # subpath (e.g. mvebu-cortexa53). gcc/host are stable per 23.05.x.
-    $gcc  = "gcc-12.3.0_musl"
+    # subpath (e.g. mvebu-cortexa53). The toolchain and archive format are
+    # fixed per release line: 23.05.x ships gcc 12.3.0 as .tar.xz, 24.10.x
+    # ships gcc 13.3.0 as .tar.zst. 32-bit ARM SDKs add an "_eabi" suffix.
+    if ($V -like "23.*") {
+        $gcc = "gcc-12.3.0_musl"; $ext = "tar.xz"
+    } else {
+        $gcc = "gcc-13.3.0_musl"; $ext = "tar.zst"
+    }
     $host_ = "Linux-x86_64"
 
     $map = @{
@@ -88,6 +94,7 @@ function Get-SdkUrl {
         "x86_64"             = "x86/64"
         "arm_cortex-a7"      = "mvebu/cortexa9"   # closest a7-class; override via -SdkUrl for ipq40xx
         "arm_cortex-a7_neon-vfpv4" = "ipq40xx/generic"
+        "arm_cortex-a15_neon-vfpv4" = "ipq806x/generic"   # Netgear R7800 / IPQ806x
         "mipsel_24kc"        = "ramips/mt7621"
         "mips_24kc"          = "ath79/generic"
         # SNAPSHOT-only: GL-iNet GL-BE3600 (Qualcomm IPQ5332). The qualcommax
@@ -114,7 +121,8 @@ function Get-SdkUrl {
         return "https://downloads.openwrt.org/snapshots/targets/$sub/$fname"
     }
 
-    $fname    = "openwrt-sdk-$V-${subFlat}_${gcc}.${host_}.tar.xz"
+    if ($T -like "arm_*") { $gcc = "${gcc}_eabi" }
+    $fname    = "openwrt-sdk-$V-${subFlat}_${gcc}.${host_}.$ext"
     return "https://downloads.openwrt.org/releases/$V/targets/$sub/$fname"
 }
 
